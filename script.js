@@ -81,6 +81,16 @@
   );
 
   /* ═══════════════════════════════════════
+     3.5. MOUSE GLOW EFFECT (Subtle)
+     ═══════════════════════════════════════ */
+  document.addEventListener('mousemove', e => {
+    const x = e.clientX;
+    const y = e.clientY;
+    document.body.style.setProperty('--mx', `${x}px`);
+    document.body.style.setProperty('--my', `${y}px`);
+  });
+
+  /* ═══════════════════════════════════════
      4. ANIMATED COUNTERS
      ═══════════════════════════════════════ */
   const counterObserver = new IntersectionObserver(
@@ -136,11 +146,41 @@
      ═══════════════════════════════════════ */
   $$('a[href="#contato"]').forEach(btn => {
     btn.addEventListener('click', e => {
-      e.preventDefault();
-      const url = `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(WA_MESSAGE)}`;
-      window.open(url, '_blank');
+      if (btn.classList.contains('btn-xl') || btn.classList.contains('btn-lg')) {
+        e.preventDefault();
+        const url = `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(WA_MESSAGE)}`;
+        window.open(url, '_blank');
+      }
     });
   });
+
+  /* ═══════════════════════════════════════
+     6.5. CONTACT FORM
+     ═══════════════════════════════════════ */
+  const contactForm = $('#contactForm');
+  if (contactForm) {
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('#name').value.trim();
+      const email = $('#email').value.trim();
+      const phone = $('#phone').value.trim();
+      const service = $('#service').value;
+      const message = $('#message').value.trim();
+
+      if (!name || !email || !phone || !service || !message) {
+        alert('Por favor, preencha todos os campos.');
+        return;
+      }
+
+      // Construir mensagem para WhatsApp
+      const waMessage = `Olá Luiz Miguel!\n\nMeu nome é ${name}\nE-mail: ${email}\nWhatsApp: ${phone}\nServiço: ${service}\n\nMensagem:\n${message}`;
+      const url = `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(waMessage)}`;
+      window.open(url, '_blank');
+
+      // Limpar formulário
+      contactForm.reset();
+    });
+  }
 
   /* ═══════════════════════════════════════
      7. CHATBOT — Interface + Response Engine
