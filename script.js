@@ -32,7 +32,8 @@
   const navLinks = $('#navLinks');
 
   let lastScroll = 0;
-  window.addEventListener('scroll', () => {
+  let scrollTicking = false;
+  function onScroll() {
     const y = window.scrollY;
     navbar.classList.toggle('scrolled', y > 50);
     if (y > 600) {
@@ -41,6 +42,13 @@
       navbar.classList.remove('nav-hidden');
     }
     lastScroll = y;
+    scrollTicking = false;
+  }
+  window.addEventListener('scroll', () => {
+    if (!scrollTicking) {
+      requestAnimationFrame(onScroll);
+      scrollTicking = true;
+    }
   }, { passive: true });
 
   if (navToggle && navLinks) {
@@ -83,12 +91,20 @@
   /* ═══════════════════════════════════════
      3.5. MOUSE GLOW EFFECT (Subtle)
      ═══════════════════════════════════════ */
+  let glowTicking = false;
+  let glowX = 0, glowY = 0;
   document.addEventListener('mousemove', e => {
-    const x = e.clientX;
-    const y = e.clientY;
-    document.body.style.setProperty('--mx', `${x}px`);
-    document.body.style.setProperty('--my', `${y}px`);
-  });
+    glowX = e.clientX;
+    glowY = e.clientY;
+    if (!glowTicking) {
+      requestAnimationFrame(() => {
+        document.body.style.setProperty('--mx', `${glowX}px`);
+        document.body.style.setProperty('--my', `${glowY}px`);
+        glowTicking = false;
+      });
+      glowTicking = true;
+    }
+  }, { passive: true });
 
   /* ═══════════════════════════════════════
      4. ANIMATED COUNTERS
@@ -149,7 +165,7 @@
       if (btn.classList.contains('btn-xl') || btn.classList.contains('btn-lg')) {
         e.preventDefault();
         const url = `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(WA_MESSAGE)}`;
-        window.open(url, '_blank');
+        window.open(url, '_blank', 'noopener,noreferrer');
       }
     });
   });
@@ -175,7 +191,7 @@
       // Construir mensagem para WhatsApp
       const waMessage = `Olá Luiz Miguel!\n\nMeu nome é ${name}\nE-mail: ${email}\nWhatsApp: ${phone}\nServiço: ${service}\n\nMensagem:\n${message}`;
       const url = `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(waMessage)}`;
-      window.open(url, '_blank');
+      window.open(url, '_blank', 'noopener,noreferrer');
 
       // Limpar formulário
       contactForm.reset();
@@ -210,6 +226,9 @@
 
   chatFab.addEventListener('click', () => toggleChat(true));
   chatClose.addEventListener('click', () => toggleChat(false));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && chatOpen) toggleChat(false);
+  });
 
   // Clear chat
   chatClear.addEventListener('click', () => {
@@ -257,8 +276,16 @@
     addMessage('bot', text);
   }
 
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
   function formatMsg(text) {
-    return text
+    // Escape first so user input can never inject markup,
+    // then apply the bot's own lightweight markdown (bold + line breaks).
+    return escapeHtml(text)
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\n/g, '<br>');
   }
